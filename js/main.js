@@ -8,7 +8,7 @@ import { Terrain } from './terrain.js';
 import { buildWorld } from './world.js';
 import { buildGreatHen, GreatHenAnimator } from './giant.js';
 import { Racer, buildRacerModels } from './vehicle.js';
-import { RacingLine, AIDriver } from './ai.js';
+import { RacingLine, AIDriver, rubberGap } from './ai.js';
 import { Race } from './race.js';
 import { Renderer } from './renderer.js';
 import { Effects } from './effects.js';
@@ -17,6 +17,7 @@ import { Hud } from './hud.js';
 import { Input } from './input.js';
 import { Weather } from './weather.js';
 import { TouchControls } from './touch.js';
+import { DemoDirector } from './demo.js';
 import { EggSystem, buildEggMesh, buildNestMesh, buildCartonMesh } from './eggs.js';
 
 // Touch layout for phones and tablets (?mobile forces it on, ?desktop off).
@@ -151,9 +152,11 @@ async function boot() {
   let throttlePressTime = -Infinity;
   let resultsShown = false;
   let time = 0;
-  // Touch devices wait on a "tap to race" card (it also asks for fullscreen),
-  // and the game holds still while the phone is upright.
-  let waiting = TOUCH;
+  // Attract mode: until you start, an all-AI demo race runs behind the title
+  // card, filmed by the DemoDirector. On touch, starting also asks for
+  // fullscreen. The game holds still while a phone is upright.
+  let demo = true;
+  const director = new DemoDirector(track, racers);
   const portrait = () => TOUCH && cssH > cssW;
   let acc = 0;
 
@@ -202,7 +205,7 @@ async function boot() {
   // long, creep back up when they have been at the refresh rate for a while.
   let dynT = 0, dynN = 0, dynCalm = 0;
   function dynamicResolution(rawDt) {
-    if (!TOUCH || paused || waiting || rawDt > 0.25) return;
+    if (!TOUCH || paused || rawDt > 0.25) return;
     dynT += rawDt;
     dynN++;
     if (dynT < 1) return;
@@ -221,10 +224,12 @@ async function boot() {
     } else dynCalm = 0;
   }
 
-  function startFromTap() {
-    if (!waiting) return;
-    waiting = false;
-    document.documentElement.classList.remove('waiting');
+  function startRace() {
+    if (!demo) return;
+    demo = false;
+    document.documentElement.classList.remove('demo');
+    restart();
+    if (!TOUCH) return;
     const el = document.documentElement;
     const fs = el.requestFullscreen || el.webkitRequestFullscreen;
     if (fs && !document.fullscreenElement) {
@@ -234,10 +239,15 @@ async function boot() {
     }
     if (touch) touch.recalibrate();
   }
-  if (TOUCH) {
-    document.documentElement.classList.add('waiting');
-    document.getElementById('tap-start').addEventListener('click', startFromTap);
-  }
+  document.documentElement.classList.add('demo');
+  document.getElementById('title').addEventListener('click', startRace);
+  window.addEventListener('keydown', (e) => {
+    if (!demo || e.repeat) return;
+    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+      e.preventDefault();
+      startRace();
+    }
+  });
   // Tappable overlay buttons (they work with a mouse too).
   document.getElementById('btn-resume').addEventListener('click', () => {
     paused = false;
@@ -249,11 +259,15 @@ async function boot() {
   function playerControl(dt) {
     const s = input.state;
     const p = player.input;
-    if (player.finished || autopilotOn) {
+    if (demo || player.finished || autopilotOn) {
       autopilot.update(dt, racers, null);
       if (!player.finished && autopilot.wantsToThrow(dt, eggs)) eggs.fire(player);
       return;
     }
+    // Your own rig at full spec (the autopilot scales these), plus a little
+    // catch-up when you are well behind the leader.
+    player.topSpeedMul = 1 + Math.max(0, rubberGap(player, race.standings[0])) * CONFIG.rubberBand.playerBoost;
+    player.heatMul = 1;
     // Keyboard steering ramps in; returning to centre is quicker.
     if (s.analog) steerState = s.steer;
     else {
@@ -382,7 +396,7 @@ async function boot() {
       hud.flash(hiDetail ? 'SHIP DETAIL: HIGH' : 'SHIP DETAIL: STANDARD', 1.2);
       try { localStorage.setItem('pud.detail', hiDetail ? 'hi' : 'std'); } catch (e) { /* ignore */ }
     }
-    if (input.wasPressed('pause') && !resultsShown) {
+    if (input.wasPressed('pause') && !resultsShown && !demo) {
       paused = !paused;
       hud.setPaused(paused);
     }
@@ -390,9 +404,9 @@ async function boot() {
       if (paused || resultsShown) restart();
     }
 
-    const frozen = paused || waiting || portrait();
+    const frozen = paused || portrait();
     if (touch) {
-      touch.setVisible(!paused && !resultsShown && !waiting);
+      touch.setVisible(!paused && !resultsShown && !demo);
       touch.setEggs(player.eggs);
     }
     if (!frozen) {
@@ -416,15 +430,23 @@ async function boot() {
       handleEvents();
       for (const r of racers) r.updateVisual(dt, track, time);
       effects.update(dt, racers, camera, player.speed);
-      if (player.finished && !resultsShown && race.time - player.finishTime > 2.5) {
+      // the demo just goes round again a few seconds after someone wins
+      if (demo && race.finishOrder.length && race.time - race.finishOrder[0].finishTime > 6) {
+        restart();
+        director.reset();
+      }
+      if (!demo && player.finished && !resultsShown && race.time - player.finishTime > 2.5) {
         resultsShown = true;
         hud.showResults(race);
       }
     }
 
     const [mdx, mdy] = input.takeMouse();
-    camera.look(mdx, mdy, input.looking, dt);
-    camera.update(frozen ? 0 : dt, player, track, race.time);
+    if (demo) director.update(frozen ? 0 : dt, camera, race.time);
+    else {
+      camera.look(mdx, mdy, input.looking, dt);
+      camera.update(frozen ? 0 : dt, player, track, race.time);
+    }
     updateStartLights();
     hud.setCountdown(race.time);
     hud.update(frozen ? 0 : dt, race, camera.mode);
@@ -473,7 +495,7 @@ async function boot() {
   });
 
   // Handy for poking at things from the console.
-  window.pud = { track, racers, player, race, camera, renderer, eggs, weather, hud, effects, staticDraws, henAnim, touch, input, renderScale: () => renderScale, CONFIG, restart, autopilot: (on = true) => (autopilotOn = on) };
+  window.pud = { track, racers, player, race, camera, renderer, eggs, weather, hud, effects, staticDraws, henAnim, director, startRace, touch, input, renderScale: () => renderScale, CONFIG, restart, autopilot: (on = true) => (autopilotOn = on) };
 }
 
 boot().catch(fail);

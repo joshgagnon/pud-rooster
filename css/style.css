@@ -205,17 +205,27 @@ kbd {
 .cbtn:active { transform: scale(0.97); }
 
 /* ---------- Touch: start card + rotate prompt ---------- */
-#touch, #tap-start, #rotate { display: none; }
-.touch.waiting #tap-start {
-  display: flex; position: fixed; inset: 0; z-index: 8; align-items: center; justify-content: center;
-  background: rgba(46, 14, 52, 0.5); touch-action: manipulation;
+#touch, #title, #rotate { display: none; }
+/* ---------- Title card over the attract-mode demo ---------- */
+#title {
+  position: fixed; inset: 0; z-index: 8; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: max(5vh, env(safe-area-inset-top)) 4vw max(5vh, env(safe-area-inset-bottom)); cursor: pointer;
+  background: linear-gradient(to bottom, rgba(46, 14, 52, 0.45), rgba(46, 14, 52, 0) 30%, rgba(46, 14, 52, 0) 62%, rgba(46, 14, 52, 0.55));
+  touch-action: manipulation; user-select: none;
 }
-#tap-start .card { min-width: 0; max-width: min(92vw, 520px); padding: 18px 26px; }
-#tap-start .logo { font-size: 34px; font-weight: 900; letter-spacing: 6px; color: var(--accent2); }
-#tap-start .logo span { color: var(--accent); margin-left: 10px; }
-#tap-start .howto { list-style: none; padding: 0; margin: 12px 0; text-align: left; font-size: 14px; line-height: 1.7; color: var(--dim); }
-#tap-start .howto b { color: var(--ink); }
-#tap-start .go { font-size: 22px; font-weight: 900; letter-spacing: 5px; color: #b9ff9a; animation: blink 1.2s steps(2) infinite; }
+.demo #title { display: flex; }
+.demo #hud { visibility: hidden; }
+#title .logo { font-size: clamp(40px, 9vw, 104px); font-weight: 900; letter-spacing: 0.14em; color: var(--accent2);
+  text-shadow: 0 4px 0 #b8326e, 0 10px 30px rgba(46, 14, 52, 0.6); animation: titlebob 3.2s ease-in-out infinite; }
+#title .logo span { color: var(--accent); margin-left: 0.25em; text-shadow: 0 4px 0 #7a1f6e, 0 10px 30px rgba(46, 14, 52, 0.6); }
+@keyframes titlebob { 50% { transform: translateY(-6px) rotate(-1deg); } }
+#title .card { min-width: 0; max-width: min(92vw, 560px); padding: 14px 26px; text-align: center; }
+#title .howto { list-style: none; padding: 0; margin: 4px 0 10px; font-size: 14px; line-height: 1.7; color: var(--dim); }
+#title .howto b { color: var(--ink); }
+#title .go { font-size: 20px; font-weight: 900; letter-spacing: 5px; color: #b9ff9a; animation: blink 1.2s steps(2) infinite; }
+#title .touchonly, .touch #title .desk { display: none; }
+.touch #title .touchonly { display: block; }
+.touch #title .go .touchonly { display: inline; }
 
 @media (orientation: portrait) {
   .touch #rotate {
@@ -356,4 +366,3 @@ kbd {
   .touch .t-brake { height: 66px; }
   .touch .t-small { height: 32px; min-width: 44px; }
 }
-.touch.waiting #hud-count, .touch.waiting #hud-msg { visibility: hidden; }

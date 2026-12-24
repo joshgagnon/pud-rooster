@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { clamp, lerp, damp, wrapAngle, smoothstep } from './math.js';
 import { mulberry32 } from './noise.js';
+import { CABLE_LENGTH } from './vehicle.js';
 
 // A smoothed line through the course that cuts corners within the walls.
 export class RacingLine {
@@ -86,13 +87,21 @@ export class RacingLine {
   curvatureAt(s) { return this._sample(this.curv, s); }
 }
 
-// Top-speed scaling to keep the pack close to the player. Disabled by
-// default (CONFIG.rubberBand.enabled) and ready to switch on later.
+// Rubber banding (CONFIG.rubberBand). How far a racer is behind (+) or ahead
+// (-) of a reference, as -1..1: zero inside the dead zone, easing in to the
+// full effect over `range` beyond it.
+export function rubberGap(racer, ref) {
+  const RB = CONFIG.rubberBand;
+  if (!RB.enabled || !ref || racer === ref) return 0;
+  const gap = ref.progress - racer.progress; // > 0: racer is behind
+  const t = clamp((Math.abs(gap) - RB.deadZone) / RB.range, 0, 1);
+  return Math.sign(gap) * t * t * (3 - 2 * t);
+}
+
+// Top-speed scaling for an AI, keeping it near the player.
 export function rubberBandFactor(racer, player) {
   const RB = CONFIG.rubberBand;
-  if (!RB.enabled || !player || racer === player) return 1;
-  const gap = player.progress - racer.progress; // > 0: AI is behind the player
-  const t = clamp(gap / RB.range, -1, 1);
+  const t = rubberGap(racer, player);
   return 1 + (t > 0 ? t * RB.maxBoost : t * RB.maxSlow);
 }
 
@@ -182,6 +191,8 @@ export class AIDriver {
     const r = this.r, T = this.track, P = CONFIG.physics, A = CONFIG.ai;
     const inp = r.input;
     r.topSpeedMul = (0.9 + 0.1 * this.skill) * rubberBandFactor(r, player);
+    // trailing AI can lean on the boost harder
+    r.heatMul = 1 - Math.max(0, rubberGap(r, player)) * CONFIG.rubberBand.heatRelief;
 
     if (r.frozen) {
       // On the grid: remember our slot so we leave it in our own lane.
@@ -216,17 +227,23 @@ export class AIDriver {
     for (const o of racers) {
       if (o === r || o.destroyed > 0) continue;
       const ds = T.deltaS(s, o.s);
-      if (ds < -6 || ds > 55) continue;
-      const dl = o.lateral - r.lateral;
+      // cars up to ~14 m behind still count: their engines sit beside our
+      // cockpit, so give them room too (but don't brake for them)
+      if (ds < -14 || ds > 55) continue;
+      // a rival's footprint runs back to its cockpit, CABLE_LENGTH behind
+      // its rig (and swung out on turns): steer and brake for whichever is closer
+      const dlRig = o.lateral - r.lateral;
+      const dlPit = dlRig + (o.cockpitSwing || 0);
+      const dl = ds > 2 && Math.abs(dlPit) < Math.abs(dlRig) ? dlPit : dlRig;
       const berth = Pp.avoidWidth;
       if (Math.abs(dl) < berth) {
-        const w = (1 - Math.max(ds, 0) / 55) * (1 - Pp.bump * 0.8);
+        const w = (1 - Math.max(ds, 0) / 55) * (1 - Pp.bump * 0.8) * (ds < -6 ? 0.6 : 1);
         // Move to whichever side has more room.
         let dirAway = dl > 0 ? -1 : 1;
         const roomL = r.hw + r.lateral, roomR = r.hw - r.lateral;
         if (Math.abs(dl) < 2) dirAway = roomR > roomL ? 1 : -1;
         avoidT += dirAway * (berth - Math.abs(dl)) * w * 1.1;
-        if (ds > 0 && ds < 16 && o.speed < r.speed - 3 && Math.abs(dl) < 4.5) blocked = true;
+        if (ds > 0 && ds < 16 + CABLE_LENGTH && o.speed < r.speed - 1 && Math.abs(dl) < 5.5) blocked = true;
       }
     }
     this.avoid = damp(this.avoid, avoidT, 3, dt);

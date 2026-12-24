@@ -24,7 +24,6 @@ export const CONFIG = {
     lateralDamping: 5.0,
     slipRecovery: 0.55, // fraction of scrubbed sideways speed returned to forward speed
     wallInset: 3.3, // rig half-width used against the track walls
-    radius: 3.0, // racer-vs-racer collision radius
     steerResponse: 10,
   },
 
@@ -41,7 +40,7 @@ export const CONFIG = {
     repairRate: 12, // per second while holding repair
     repairThrust: 0.55,
     respawnTime: 2.4,
-    racerScale: 0.35,
+    racerScale: 0.22, // racer-vs-racer: rigs touch often at their true size, so keep it light
     maxSpeedPenalty: 0.22, // top speed lost at 100% damage
   },
 
@@ -61,11 +60,17 @@ export const CONFIG = {
   },
 
   // Rubber banding is wired into the AI but disabled for now.
+  // Keeps the pack together. Everything ramps in beyond a dead zone either
+  // side of the player, so close racing stays honest.
   rubberBand: {
-    enabled: false,
-    range: 600, // progress gap (m) at which the full effect applies
-    maxBoost: 0.08, // top-speed multiplier bonus for AI far behind the player
-    maxSlow: 0.06, // top-speed multiplier penalty for AI far ahead
+    enabled: true,
+    deadZone: 60, // metres of progress around the player with no effect
+    range: 450, // gap beyond the dead zone at which the full effect applies
+    maxBoost: 0.12, // top-speed bonus for AI far behind the player
+    maxSlow: 0.07, // top-speed penalty for AI far ahead
+    heatRelief: 0.45, // AI far behind heat up this much slower when boosting
+    playerBoost: 0.05, // top-speed bonus for the player far behind the leader
+    eggLuck: 0.6, // chance of a bonus egg from a pickup for whoever is last (less further up)
   },
 
   pads: {

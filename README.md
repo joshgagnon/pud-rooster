@@ -2,7 +2,7 @@
 
 A twin-engine hover racer in pure JavaScript and raw WebGL2. The pilots are chickens and the ships are desserts. There are no libraries, no build step and no asset files: the terrain, models, track and effects are all generated in code at load.
 
-The page opens straight onto **Sugarcoop Valley** and starts a 3-lap race against 5 AI pilots. The course is a 7.6 km loop of cookie dunes, layer-cake gorges and frosted buttes, with speed strips, two jumps and egg pickups.
+The page opens on the title card over an attract-mode demo: an all-AI race filmed with chase and trackside TV shots (`js/demo.js`). Press **Enter**, **Space** or click (tap on phones) to start a 3-lap race against 5 AI pilots at **Sugarcoop Valley**. The course is a 7.6 km loop of cookie dunes, layer-cake gorges and frosted buttes, with speed strips, two jumps and egg pickups.
 
 ## Run
 
@@ -19,7 +19,7 @@ Then open http://localhost:8080.
 
 Phones and tablets get a landscape touch layout automatically. `?mobile` forces it on a desktop browser, and `?desktop` forces it off.
 
-- **Tap to race.** The race holds on a start card until you tap, which also asks for fullscreen and a landscape lock where the browser allows them. Turned upright, the game freezes behind a "turn your phone sideways" prompt.
+- **Tap to race.** The demo runs behind the title card until you tap; starting also asks for fullscreen and a landscape lock where the browser allows them. Turned upright, the game freezes behind a "turn your phone sideways" prompt.
 - **Left thumb:** a floating steering stick. Touch anywhere in the left zone and drag sideways. **TILT** in the top bar switches to tilt steering; iOS asks for motion permission the first time, and tilt recentres at each race start.
 - **Right thumb:** BOOST, BRAKE, EGG (shows your count) and FIX. Slide your thumb between buttons without lifting. **AUTO** (on by default) gives full throttle unless you brake. Turn it off to get a GAS pedal. On the grid, hold BOOST to launch, which keeps the perfect-start timing.
 - **Drag the middle** of the screen to look around. **❚❚ / CAM / SKY** in the top bar are pause, camera and weather.
@@ -64,7 +64,8 @@ Press the throttle within about 0.45 s before GO for a boost start. Holding it f
   - **Peep** is a scrapper: dives up the inside, leans on rivals and throws at anything close.
   - **Dame Butterbuff** hoards eggs and unloads whole cartons.
   - **Pepper** is a wildcard who weaves and hops lanes.
-- **Rubber banding** is implemented but off: set `CONFIG.rubberBand.enabled` in `js/config.js`.
+- **Collisions** use the real shapes: each rig is two engine capsules plus its trailing cockpit (a circle on the cables). Engine contacts take an impulse at the contact point, so clipping an engine tip spins the rig. A cockpit is a light sled: it swings aside, its rig gets one shove, and the chicken inside takes extra damage. Sustained rubbing pushes apart without repeated damage. The AI allows for rivals' trailing cockpits.
+- **Rubber banding** (`CONFIG.rubberBand`): beyond a 60 m dead zone around you, AI far behind get up to +12% top speed and cooler boost, and AI far ahead lose up to 7%. You get up to +5% when well behind the leader, and egg pickups give bonus eggs more often the further back a racer is.
 
 ## Look
 
@@ -72,7 +73,7 @@ The palette is pastel: buttercream and frosting-patch meadows with piped borders
 
 The pilots are caricatures: small bean bodies, skinny necks and big heads with googly eyes, heavy lids, chunky brows and oversized beaks. Each breed's `face` in `js/config.js` sets its expression (eye sizes, gaze, lids, brow angle, beak open, tongue, lashes, head tilt and proportions); see `FACE` in `js/models.js`.
 
-**The Great Hen** is about 140 km tall and stands roughly 36 km beyond the end of the start straight (`js/giant.js`). From the course you only see her two straight, skinny legs rising out of the haze; everything from the thighs up fades into the sky. Every 5–14 s she leans onto one leg and slowly lifts the other, its curled toes just clearing the horizon. She is far beyond the far plane, so each frame she is scaled towards the camera (shrinking about the eye by 1/k and moving k times closer looks identical), then drawn in a blended "distant" pass after the sky with a depth prepass. She is skipped in the thickest fog.
+**The Great Hen** is about 140 km tall and is first seen standing roughly 36 km beyond the end of the start straight (`js/giant.js`). From the course you only see her two straight, skinny legs rising out of the haze; everything from the thighs up fades into the sky. Every so often she walks right over the course (her feet are ~35 km apart, so the circuit passes between them) with a straight-legged, bobbing, waddling gait, stands on the far side, turns round and walks back. While standing she shifts her weight and lifts a foot. To keep the legs behind the terrain even when she is overhead, the camera scaling keys off her nearest foot. She is far beyond the far plane, so each frame she is scaled towards the camera (shrinking about the eye by 1/k and moving k times closer looks identical), then drawn in a blended "distant" pass after the sky with a depth prepass. She is skipped in the thickest fog.
 
 ## Sections and weather
 
@@ -100,7 +101,8 @@ js/terrain.js     procedural dessert heightfield (dunes, layer cakes, cream moun
 js/world.js       gorge walls, frosting berms, track ribbon, start area, grandstands, landmarks
 js/scenery.js     lollipops, candy canes, cupcakes, farms, giant chickens, donut arches, Waffle Gate
 js/models.js      dessert ships and caricature chicken pilots (standard + high-detail sets)
-js/giant.js       the Great Hen on her jelly pudding + head animation
+js/giant.js       the Great Hen: model, walking and standing animation
+js/demo.js        attract-mode camera director for the title-screen demo
 js/vehicle.js     racer physics, trailing-cockpit visuals
 js/eggs.js        egg pickups, projectiles, hits
 js/ai.js          racing line, AI driver + personalities, rubber-band hook

@@ -52,10 +52,11 @@ export class Racer {
     this.trackHeading = 0;
     this.groundY = 0;
     this.topSpeedMul = 1;
+    this.heatMul = 1; // boost heat-up rate (rubber banding eases it for trailing AI)
     this.wrongWay = 0;
     this.eggs = 0;
     this.eggCooldown = 0;
-    this.eggSpin = 0;
+    this.spin = 0;
     this.eggChoke = 0;
     this.eggSplat = 0;
     this.padBoost = 0;
@@ -178,11 +179,12 @@ export class Racer {
     const dir = sp < -0.5 ? -1 : 1;
     this.yawRate = damp(this.yawRate, inp.steer * maxYaw * dir, P.steerResponse, dt);
     this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
-    if (this.eggSpin !== 0) {
-      // knocked sideways by an egg: an extra decaying yaw the pilot can't steer out of
-      this.yaw = wrapAngle(this.yaw + this.eggSpin * dt);
-      this.eggSpin *= Math.exp(-3.2 * dt);
-      if (Math.abs(this.eggSpin) < 0.02) this.eggSpin = 0;
+    if (this.spin !== 0) {
+      // knocked round by an egg or a collision: an extra decaying yaw the
+      // pilot can't steer out of
+      this.yaw = wrapAngle(this.yaw + this.spin * dt);
+      this.spin *= Math.exp(-3.2 * dt);
+      if (Math.abs(this.spin) < 0.02) this.spin = 0;
     }
 
     // --- velocity in the new heading frame (sideways component = slip)
@@ -230,7 +232,7 @@ export class Racer {
 
     // --- heat / overheating
     if (this.padBoost > 0) this.padBoost -= dt;
-    if (this.boosting && this.startBoost <= 0 && !pad) this.heat += H.boostRate * dt;
+    if (this.boosting && this.startBoost <= 0 && !pad) this.heat += H.boostRate * dt * this.heatMul;
     else this.heat -= H.coolRate * dt * (thr > 0 ? 0.75 : 1.4);
     if (this.overheat > 0) {
       this.overheat -= dt;

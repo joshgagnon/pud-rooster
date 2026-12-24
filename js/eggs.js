@@ -174,7 +174,13 @@ export class EggSystem {
         const dx = r.pos[0] - p.pos[0], dz = r.pos[2] - p.pos[2];
         if (dx * dx + dz * dz > E.pickupRadius * E.pickupRadius || Math.abs(r.pos[1] - p.pos[1]) > 5) continue;
         if (r.eggs >= E.max) continue;
-        const add = p.kind === 'carton' ? 6 : 1;
+        let add = p.kind === 'carton' ? 6 : 1;
+        // rubber banding: the further back you are, the luckier the pickups
+        const RB = CONFIG.rubberBand, n = this.racers.length;
+        if (RB.enabled && n > 1 && r.place > 1) {
+          const back = (r.place - 1) / (n - 1); // 0 leader .. 1 last
+          if (this.rng() < RB.eggLuck * back * back) add += p.kind === 'carton' ? 2 : 1;
+        }
         r.eggs = Math.min(E.max, r.eggs + add);
         p.respawn = E.respawn;
         this.events.push({ type: 'eggPickup', racer: r, kind: p.kind, pos: p.pos.slice() });
@@ -261,7 +267,7 @@ export class EggSystem {
     o.vel[2] *= E.slow;
     const rx = Math.cos(o.yaw), rz = Math.sin(o.yaw); // racer's right
     const side = Math.sign(nx * rx + nz * rz) || (this.rng() < 0.5 ? -1 : 1);
-    o.eggSpin = side * E.spin;
+    o.spin = side * E.spin;
     o.eggChoke = E.choke;
     if (o.isPlayer) o.eggSplat = E.splatTime;
     this.events.push({ type: 'eggHit', from: g.owner, to: o, pos: g.pos.slice(), vel: o.vel.slice() });
