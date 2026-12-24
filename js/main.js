@@ -26,6 +26,19 @@ const TOUCH = params.has('mobile') || (!params.has('desktop') &&
   (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches)));
 if (TOUCH) document.documentElement.classList.add('touch');
 
+// Phones get a lighter profile: shorter view (hidden by a little extra haze),
+// smaller shadows, sparser props and a lower render resolution.
+const MOBILE = {
+  viewDist: 4200, // m
+  minFog: 0.00075, // fog density floor, so the view limit fades out rather than pops
+  propDist: 0.6, // scenery/prop draw distance multiplier
+  shadowSize: 512,
+  shadowExtent: 170,
+  dprCap: 1.5,
+  renderScale: 0.7, // starting point for dynamic resolution
+  minScale: 0.5,
+};
+
 const canvas = document.getElementById('game');
 const loading = document.getElementById('loading');
 const loadingStatus = document.getElementById('loading-status');
@@ -61,7 +74,10 @@ async function boot() {
   const worldData = buildWorld(track, terrain, noise);
 
   await setStatus('Baking the ships and waking the chickens…');
-  const renderer = new Renderer(gl, { shadowSize: TOUCH ? 1024 : 2048 });
+  const renderer = new Renderer(gl, TOUCH
+    ? { shadowSize: MOBILE.shadowSize, shadowExtent: MOBILE.shadowExtent, viewDist: MOBILE.viewDist }
+    : { shadowSize: 2048 });
+  const propDist = TOUCH ? MOBILE.propDist : 1;
   const weather = new Weather();
   weather.update(0, renderer.env);
   let lastCamPos = null;
@@ -73,8 +89,8 @@ async function boot() {
     ...worldData.walls.map((w) => ({ mesh: chunked(w, 192), model: I, kind: 'terrain' })),
     { mesh: chunked(worldData.track, 192), model: I, kind: 'track', castShadow: false },
     // small props vanish into sub-pixel noise long before the fog takes them
-    { mesh: chunked(worldData.scenery, 192), model: I, kind: 'object', spec: 0.25, emissive: 3.5, maxDist: 1500 },
-    { mesh: chunked(worldData.props, 192), model: I, kind: 'object', spec: 0.15, emissive: 3.5, maxDist: 1700 },
+    { mesh: chunked(worldData.scenery, 192), model: I, kind: 'object', spec: 0.25, emissive: 3.5, maxDist: 1500 * propDist },
+    { mesh: chunked(worldData.props, 192), model: I, kind: 'object', spec: 0.15, emissive: 3.5, maxDist: 1700 * propDist },
   ];
   // The Great Hen: colossal legs on the horizon (drawn in the distant pass).
   const greatHen = buildGreatHen();
@@ -181,8 +197,8 @@ async function boot() {
   // which cost more main-thread time than the whole game.
   let cssW = canvas.clientWidth, cssH = canvas.clientHeight;
   // Touch devices start at a lower pixel ratio and adapt it to the frame rate.
-  const dprCap = TOUCH ? 2 : 1.5;
-  let renderScale = TOUCH ? 0.75 : 1;
+  const dprCap = TOUCH ? MOBILE.dprCap : 1.5;
+  let renderScale = TOUCH ? MOBILE.renderScale : 1;
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, dprCap) * renderScale;
     const w = Math.max(1, Math.floor(cssW * dpr)), h = Math.max(1, Math.floor(cssH * dpr));
@@ -202,8 +218,10 @@ async function boot() {
   resize();
 
   // Dynamic resolution (touch only): drop the render scale when frames run
-  // long, creep back up when they have been at the refresh rate for a while.
-  let dynT = 0, dynN = 0, dynCalm = 0;
+  // long, creep back up after a long calm spell. Every resize reallocates the
+  // canvas (itself a hitch), so a scale that had to be dropped from is never
+  // returned to: no see-sawing.
+  let dynT = 0, dynN = 0, dynCalm = 0, dynCeil = 1;
   function dynamicResolution(rawDt) {
     if (!TOUCH || paused || rawDt > 0.25) return;
     dynT += rawDt;
@@ -211,13 +229,14 @@ async function boot() {
     if (dynT < 1) return;
     const avg = dynT / dynN;
     dynT = dynN = 0;
-    if (avg > 1 / 45 && renderScale > 0.55) {
-      renderScale = Math.max(0.55, renderScale - 0.1);
+    if (avg > 1 / 48 && renderScale > MOBILE.minScale) {
+      dynCeil = renderScale - 0.01;
+      renderScale = Math.max(MOBILE.minScale, renderScale - 0.1);
       dynCalm = 0;
       resize();
     } else if (avg < 1 / 57) {
-      if (++dynCalm >= 4 && renderScale < 1) {
-        renderScale = Math.min(1, renderScale + 0.05);
+      if (++dynCalm >= 12 && renderScale + 0.05 < dynCeil) {
+        renderScale = renderScale + 0.05;
         dynCalm = 0;
         resize();
       }
@@ -478,6 +497,7 @@ async function boot() {
     const camVel = lastCamPos && dt > 0 ? [(camera.pos[0] - lastCamPos[0]) / dt, (camera.pos[1] - lastCamPos[1]) / dt, (camera.pos[2] - lastCamPos[2]) / dt] : [0, 0, 0];
     lastCamPos = camera.pos.slice();
     weather.update(dt, renderer.env);
+    if (TOUCH) renderer.env.fogDensity = Math.max(renderer.env.fogDensity, MOBILE.minFog);
     weather.fill(renderer.batches, camera.pos, camVel, frozen ? 0 : dt);
     renderer.render({ opaque, distant: henHidden ? null : henDraws, trackLength: track.length, trackFeatures });
 

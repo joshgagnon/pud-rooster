@@ -39,7 +39,7 @@ export class Hud {
       detail: $('hud-detail'), weather: $('hud-weather'), eggs: $('hud-eggs'), eggCount: $('hud-egg-count'), eggIcons: $('hud-egg-icons'), splat: $('splat'),
     };
     this.eggShown = -1;
-    this.splat = new SplatOverlay(this.el.splat, { res: document.documentElement.classList.contains('touch') ? 0.45 : 0.55 });
+    this.splat = new SplatOverlay(this.el.splat, { res: document.documentElement.classList.contains('touch') ? 0.35 : 0.55 });
     this.lastSplat = 0;
     for (let i = 0; i < CONFIG.eggs.max; i++) this.el.eggIcons.appendChild(document.createElement('i'));
     this.el.laps.textContent = CONFIG.laps;

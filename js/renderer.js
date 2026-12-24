@@ -59,7 +59,7 @@ function createNoiseTexture(gl) {
 const lin = (r, g, b) => [Math.pow(r, 2.2), Math.pow(g, 2.2), Math.pow(b, 2.2)];
 
 export class Renderer {
-  constructor(gl, { shadowSize = 2048 } = {}) {
+  constructor(gl, { shadowSize = 2048, shadowExtent = 260, viewDist = Infinity } = {}) {
     this.gl = gl;
     this.prog = {
       terrain: createProgram(gl, S.MESH_VS, S.TERRAIN_FS, 'terrain'),
@@ -74,7 +74,8 @@ export class Renderer {
     };
     this.shadowSize = shadowSize;
     this.shadow = createShadowMap(gl, this.shadowSize);
-    this.shadowExtent = 260;
+    this.shadowExtent = shadowExtent;
+    this.viewDist = viewDist; // hard cap on how far terrain and props are drawn
     this.noiseTex = createNoiseTexture(gl);
     this.shadowVP = m4.identity();
 
@@ -165,7 +166,7 @@ export class Renderer {
     const shadowPlanes = frustumPlanes(this.shadowVP);
     const inView = (g) => boxVisible(viewPlanes, g.min, g.max);
     // Beyond this the fog has swallowed everything (f > 0.985 in applyFog).
-    const fogVis = 7.6 / Math.max(this.env.fogDensity, 1e-5);
+    const fogVis = Math.min(this.viewDist, 7.6 / Math.max(this.env.fogDensity, 1e-5));
     const cp = this.camPos;
     let cullD2 = Infinity;
     const inRange = (g) => {
