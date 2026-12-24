@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2a1030">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pud Rooster">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <title>Pud Rooster — Sugarcoop Valley</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-tl panel">
+      <div class="pos"><span id="hud-pos">-</span><sup id="hud-pos-suf"></sup><span id="hud-pos-of" class="of"></span></div>
+      <div class="lap">LAP <b id="hud-lap">1</b><span class="of">/<span id="hud-laps">3</span></span></div>
+      <div class="times">
+        <div><label>TIME</label><span id="hud-time">0:00.00</span></div>
+        <div><label>LAP</label><span id="hud-laptime">0:00.00</span></div>
+        <div><label>BEST</label><span id="hud-best">--:--.--</span></div>
+      </div>
+    </div>
+
+    <div id="hud-standings" class="panel"></div>
+
+    <div class="hud-tr">
+      <canvas id="minimap"></canvas>
+      <div class="tags"><div id="hud-weather" class="tag">SUNNY</div><div id="hud-detail" class="tag">DETAIL STD</div><div id="hud-cam" class="tag">CHASE</div></div>
+    </div>
+
+    <div id="hud-eggs" class="panel">
+      <div class="eggs-head"><label>EGGS</label><b id="hud-egg-count">0</b><kbd>E</kbd></div>
+      <div id="hud-egg-icons"></div>
+    </div>
+
+    <div class="hud-br panel">
+      <div class="speed"><span id="hud-speed">0</span><small>KM/H</small></div>
+      <div id="hud-boost">BOOST</div>
+      <div class="bar" id="bar-heat"><label>HEAT</label><div class="track"><div id="hud-heat" class="fill"></div></div></div>
+      <div class="bar" id="bar-hull"><label>HULL</label><div class="track"><div id="hud-hull" class="fill"></div></div></div>
+    </div>
+
+    <div id="hud-center">
+      <div id="hud-count"></div>
+      <div id="hud-msg"></div>
+      <div id="hud-warn"></div>
+    </div>
+
+    <div id="hud-help" class="panel">
+      <div><kbd>W</kbd>/<kbd>↑</kbd> throttle &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> brake</div>
+      <div><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> steer &nbsp; <kbd>Space</kbd> boost</div>
+      <div><kbd>E</kbd>/<kbd>LMB</kbd> throw egg &nbsp; <kbd>R</kbd> repair &nbsp; <kbd>C</kbd> camera</div>
+      <div><kbd>RMB</kbd> drag: look &nbsp; <kbd>Wheel</kbd> zoom &nbsp; <kbd>F</kbd> weather</div>
+      <div><kbd>G</kbd> ship detail &nbsp; <kbd>`</kbd> fps &nbsp; <kbd>Esc</kbd> pause</div>
+      <div class="tip">Grab glowing eggs and cartons (6 eggs) on the track.<br>Hit the throttle just before GO for a boost start.</div>
+    </div>
+
+    <div id="hud-fps"></div>
+    <div id="splat"></div>
+
+    <div id="pause" class="overlay">
+      <div class="card">
+        <h1>PAUSED</h1>
+        <div class="card-btns"><button id="btn-resume" class="cbtn primary">Resume</button><button id="btn-restart" class="cbtn">Restart race</button></div>
+        <p class="keys"><kbd>Esc</kbd> resume &nbsp;·&nbsp; <kbd>Enter</kbd> restart race</p>
+      </div>
+    </div>
+
+    <div id="results" class="overlay">
+      <div class="card">
+        <h1 id="results-title">FINISHED</h1>
+        <h2>Sugarcoop Valley · <span>3 laps</span></h2>
+        <table>
+          <thead><tr><th>#</th><th>Pilot</th><th>Time</th><th>Best lap</th><th>Eggs landed</th></tr></thead>
+          <tbody id="results-body"></tbody>
+        </table>
+        <div class="card-btns"><button id="btn-again" class="cbtn primary">Race again</button></div>
+        <p class="keys"><kbd>Enter</kbd> race again</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- touch devices only (see js/touch.js) -->
+  <div id="touch"></div>
+
+  <div id="tap-start">
+    <div class="card">
+      <div class="logo">PUD<span>ROOSTER</span></div>
+      <ul class="howto">
+        <li><b>Left thumb</b> drag to steer</li>
+        <li><b>Right thumb</b> boost · brake · throw eggs</li>
+        <li><b>Drag</b> the middle of the screen to look around</li>
+        <li>Tap <b>BOOST</b> just before GO for a perfect start</li>
+      </ul>
+      <div class="go">TAP TO RACE</div>
+    </div>
+  </div>
+
+  <div id="rotate">
+    <div class="phone"></div>
+    <div>Turn your phone sideways to race</div>
+  </div>
+
+  <div id="loading">
+    <div class="logo">PUD<span>ROOSTER</span></div>
+    <div class="sub">Chickens · Desserts · Very fast</div>
+    <div id="loading-status">Loading…</div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

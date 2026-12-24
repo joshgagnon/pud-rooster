@@ -1,0 +1,10 @@
+{
+  "name": "pud-racer",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A pure JavaScript + WebGL2 twin-engine desert racer. No build step.",
+  "type": "module",
+  "scripts": {
+    "start":"python3 tools/serve.py 8080"
+  }
+}
