@@ -2,7 +2,9 @@
 
 A twin-engine hover racer in pure JavaScript and raw WebGL2. The pilots are chickens and the ships are desserts. There are no libraries, no build step and no asset files: the terrain, models, track and effects are all generated in code at load.
 
-The page opens on the title card over an attract-mode demo: an all-AI race filmed with chase and trackside TV shots (`js/demo.js`). Press **Enter**, **Space** or click (tap on phones) to start a 3-lap race against 5 AI pilots at **Sugarcoop Valley**. The course is a 7.6 km loop of cookie dunes, layer-cake gorges and frosted buttes, with speed strips, two jumps and egg pickups.
+The page opens on the title card over an attract-mode demo: an all-AI race filmed with chase and trackside TV shots (`js/demo.js`). Press **Enter**, **Space** or click (tap on phones) to start a 3-lap race against 5 AI pilots at **Sugarcoop Valley**.
+
+**Nephew mode** (the button on the title card, `N`, or the pause menu) makes it super easy: walls bounce you off with a *boing* instead of scraping, you take no damage and never overheat, steering follows the racing line when your hands are off and helps when they're on, the gas is automatic, the AI are 20% slower, and egg splats clear twice as fast. The setting is remembered (`CONFIG.nephew` in `js/config.js`). The course is a 7.6 km loop of cookie dunes, layer-cake gorges and frosted buttes, with speed strips, two jumps and egg pickups.
 
 ## Run
 

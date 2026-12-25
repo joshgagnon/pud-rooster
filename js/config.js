@@ -59,7 +59,20 @@ export const CONFIG = {
     margin: 6.0, // how close to the walls the racing line may go
   },
 
-  // Rubber banding is wired into the AI but disabled for now.
+  // Nephew mode: super easy. Toggle it on the title card (N) or pause menu.
+  // `on` is runtime state, set by main.js (never during the attract demo).
+  nephew: {
+    on: false,
+    aiSpeed: 0.8, // AI top-speed multiplier
+    assist: 0.85, // hands-off steering follows the racing line this much
+    assistMix: 0.45, // ... and still helps this much while you steer
+    bounce: 0.95, // wall restitution (normal mode: 0.3, and it scrapes)
+    pop: 7, // extra m/s off every wall hit so you never stick
+    hop: 0.14, // vertical bounce per m/s of impact
+    splat: 0.45, // egg splats clear this much faster
+    playerBoost: 0.15, // catch-up top-speed bonus when behind the leader
+  },
+
   // Keeps the pack together. Everything ramps in beyond a dead zone either
   // side of the player, so close racing stays honest.
   rubberBand: {

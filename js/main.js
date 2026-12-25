@@ -1,5 +1,5 @@
 import { CONFIG, PLAYER_DEF, AI_DEFS, PLAYER_GRID_SLOT } from './config.js';
-import { approach, m4 } from './math.js';
+import { approach, clamp, m4 } from './math.js';
 import { createNoise } from './noise.js';
 import { createContext, Mesh } from './gl.js';
 import { chunkMeshData } from './meshbuilder.js';
@@ -173,6 +173,33 @@ async function boot() {
   // fullscreen. The game holds still while a phone is upright.
   let demo = true;
   const director = new DemoDirector(track, racers);
+
+  // Nephew mode (super easy): chosen on the title card or the pause menu and
+  // remembered. It only takes effect in a real race, never the demo.
+  let nephew = false;
+  try { nephew = localStorage.getItem('pud.nephew') === '1'; } catch (e) { /* storage blocked */ }
+  let lastBoing = -Infinity;
+  function applyNephew() {
+    const on = nephew && !demo;
+    CONFIG.nephew.on = on;
+    player.easy = on;
+    if (on) { player.heat = 0; player.overheat = 0; }
+    document.documentElement.classList.toggle('nephew', nephew);
+    for (const el of document.querySelectorAll('.nephew-state')) el.textContent = nephew ? 'ON' : 'OFF';
+  }
+  function toggleNephew() {
+    nephew = !nephew;
+    try { localStorage.setItem('pud.nephew', nephew ? '1' : '0'); } catch (e) { /* ignore */ }
+    applyNephew();
+    if (!demo) hud.flash(nephew ? 'NEPHEW MODE ON' : 'NEPHEW MODE OFF', 1.4, nephew ? 'good' : '');
+  }
+  for (const id of ['nephew-toggle', 'btn-nephew']) {
+    document.getElementById(id).addEventListener('click', (e) => {
+      e.stopPropagation(); // don't also start the race from the title card
+      toggleNephew();
+    });
+  }
+  applyNephew();
   const portrait = () => TOUCH && cssH > cssW;
   let acc = 0;
 
@@ -248,6 +275,7 @@ async function boot() {
     demo = false;
     document.documentElement.classList.remove('demo');
     restart();
+    applyNephew();
     if (!TOUCH) return;
     const el = document.documentElement;
     const fs = el.requestFullscreen || el.webkitRequestFullscreen;
@@ -262,6 +290,7 @@ async function boot() {
   document.getElementById('title').addEventListener('click', startRace);
   window.addEventListener('keydown', (e) => {
     if (!demo || e.repeat) return;
+    if (e.code === 'KeyN') { toggleNephew(); return; }
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
       e.preventDefault();
       startRace();
@@ -283,9 +312,17 @@ async function boot() {
       if (!player.finished && autopilot.wantsToThrow(dt, eggs)) eggs.fire(player);
       return;
     }
+    // Nephew mode: the autopilot works out where it would steer, and that
+    // steers for you when your hands are off and helps when they are on.
+    let aiSteer = null;
+    if (nephew) {
+      autopilot.update(dt, racers, null);
+      aiSteer = p.steer;
+    }
     // Your own rig at full spec (the autopilot scales these), plus a little
     // catch-up when you are well behind the leader.
-    player.topSpeedMul = 1 + Math.max(0, rubberGap(player, race.standings[0])) * CONFIG.rubberBand.playerBoost;
+    const catchUp = nephew ? CONFIG.nephew.playerBoost : CONFIG.rubberBand.playerBoost;
+    player.topSpeedMul = 1 + Math.max(0, rubberGap(player, race.standings[0])) * catchUp;
     player.heatMul = 1;
     // Keyboard steering ramps in; returning to centre is quicker.
     if (s.analog) steerState = s.steer;
@@ -294,9 +331,14 @@ async function boot() {
       steerState = approach(steerState, s.steer, rate * dt);
     }
     p.steer = steerState;
+    if (aiSteer !== null) {
+      const N = CONFIG.nephew;
+      p.steer = Math.abs(steerState) < 0.05 ? aiSteer * N.assist : clamp(steerState + aiSteer * N.assistMix, -1, 1);
+    }
     // Auto-gas: full throttle unless braking. On the grid the BOOST (or GAS)
     // button stands in for the throttle, so a boost start is still possible.
-    if (s.autoGas) {
+    // (nephew mode always has auto-gas too)
+    if (s.autoGas || nephew) {
       if (race.state === 'countdown') p.throttle = s.throttle || s.boost ? 1 : 0;
       else p.throttle = s.brake > 0 ? s.throttle : 1;
     } else p.throttle = s.throttle;
@@ -365,7 +407,13 @@ async function boot() {
       for (const e of r.events) {
         effects.handleEvent(e, r);
         if (r === player) {
-          if (e.type === 'wall') camera.kick(Math.min(1, e.impact * 0.03));
+          if (e.type === 'wall') {
+            camera.kick(Math.min(1, e.impact * 0.03));
+            if (player.easy && e.impact > 9 && time - lastBoing > 1.2) {
+              lastBoing = time;
+              hud.flash(['BOING!', 'BOINK!', 'SPROING!', 'BOING BOING!'][Math.floor(Math.random() * 4)], 0.8, 'good');
+            }
+          }
           else if (e.type === 'land') camera.kick(Math.min(0.6, e.impact * 0.02));
           else if (e.type === 'destroyed') camera.kick(1.5);
           else if (e.type === 'overheat') hud.flash('OVERHEAT', 1.2, 'bad');
@@ -515,7 +563,7 @@ async function boot() {
   });
 
   // Handy for poking at things from the console.
-  window.pud = { track, racers, player, race, camera, renderer, eggs, weather, hud, effects, staticDraws, henAnim, director, startRace, touch, input, renderScale: () => renderScale, CONFIG, restart, autopilot: (on = true) => (autopilotOn = on) };
+  window.pud = { track, racers, player, race, camera, renderer, eggs, weather, hud, effects, staticDraws, henAnim, director, startRace, toggleNephew, touch, input, renderScale: () => renderScale, CONFIG, restart, autopilot: (on = true) => (autopilotOn = on) };
 }
 
 boot().catch(fail);

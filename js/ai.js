@@ -190,7 +190,7 @@ export class AIDriver {
   update(dt, racers, player) {
     const r = this.r, T = this.track, P = CONFIG.physics, A = CONFIG.ai;
     const inp = r.input;
-    r.topSpeedMul = (0.9 + 0.1 * this.skill) * rubberBandFactor(r, player);
+    r.topSpeedMul = (0.9 + 0.1 * this.skill) * rubberBandFactor(r, player) * (CONFIG.nephew.on ? CONFIG.nephew.aiSpeed : 1);
     // trailing AI can lean on the boost harder
     r.heatMul = 1 - Math.max(0, rubberGap(r, player)) * CONFIG.rubberBand.heatRelief;
 

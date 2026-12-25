@@ -366,3 +366,19 @@ kbd {
   .touch .t-brake { height: 66px; }
   .touch .t-small { height: 32px; min-width: 44px; }
 }
+
+/* ---------- Nephew mode ---------- */
+.nephew-btn { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin: 4px auto 12px; padding: 8px 16px; font-size: 15px; }
+.nephew-btn b { color: var(--dim); min-width: 2.2em; text-align: left; }
+.nephew-btn small { flex-basis: 100%; font-size: 11px; letter-spacing: 0.08em; color: var(--dim); }
+.nephew-btn small kbd { font-size: 10px; }
+.nephew .nephew-btn { background: linear-gradient(180deg, #fff3a0, #ffd23f); color: #3a1238; border-color: transparent; }
+.nephew .nephew-btn b, .nephew .nephew-btn small { color: #3a1238; }
+/* a little CSS chick */
+.chick { display: inline-block; width: 16px; height: 14px; border-radius: 50% 50% 45% 45%; background: #ffd23f; position: relative; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.12); }
+.chick::before { content: ''; position: absolute; right: -4px; top: 5px; border: 3px solid transparent; border-left: 5px solid #ff8a3d; }
+.chick::after { content: ''; position: absolute; left: 9px; top: 4px; width: 3px; height: 3px; border-radius: 50%; background: #3a1238; }
+#hud-nephew { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px;
+  background: linear-gradient(180deg, #fff3a0, #ffd23f); color: #3a1238; font-weight: 900; font-size: 12px; letter-spacing: 0.18em; pointer-events: none; }
+.nephew #hud-nephew { display: inline-flex; }
+.touch #hud-nephew { top: calc(var(--st) + 48px); font-size: 10px; }

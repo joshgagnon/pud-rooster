@@ -63,12 +63,14 @@
     </div>
 
     <div id="hud-fps"></div>
+    <div id="hud-nephew"><span class="chick"></span>NEPHEW MODE</div>
     <div id="splat"></div>
 
     <div id="pause" class="overlay">
       <div class="card">
         <h1>PAUSED</h1>
         <div class="card-btns"><button id="btn-resume" class="cbtn primary">Resume</button><button id="btn-restart" class="cbtn">Restart race</button></div>
+        <div class="card-btns"><button id="btn-nephew" class="cbtn nephew-btn" type="button"><span class="chick"></span>Nephew mode: <b class="nephew-state">OFF</b></button></div>
         <p class="keys"><kbd>Esc</kbd> resume &nbsp;·&nbsp; <kbd>Enter</kbd> restart race</p>
       </div>
     </div>
@@ -104,6 +106,10 @@
         <li><b>Right thumb</b> boost · brake · throw eggs</li>
         <li>Tap <b>BOOST</b> just before GO for a perfect start</li>
       </ul>
+      <button id="nephew-toggle" class="cbtn nephew-btn" type="button">
+        <span class="chick"></span>Nephew mode: <b class="nephew-state">OFF</b>
+        <small>super easy · bounce off the walls<span class="desk"> · <kbd>N</kbd></span></small>
+      </button>
       <div class="go"><span class="desk">PRESS ENTER OR CLICK TO RACE</span><span class="touchonly">TAP TO RACE</span></div>
     </div>
   </div>

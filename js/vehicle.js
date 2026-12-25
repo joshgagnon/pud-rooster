@@ -52,6 +52,7 @@ export class Racer {
     this.trackHeading = 0;
     this.groundY = 0;
     this.topSpeedMul = 1;
+    this.easy = false; // nephew mode: no damage or overheating, bouncy walls
     this.heatMul = 1; // boost heat-up rate (rubber banding eases it for trailing AI)
     this.wrongWay = 0;
     this.eggs = 0;
@@ -100,7 +101,7 @@ export class Racer {
   }
 
   applyDamage(d) {
-    if (this.destroyed > 0 || d <= 0) return;
+    if (this.destroyed > 0 || d <= 0 || this.easy) return;
     this.damage += d;
     if (this.damage >= 100) {
       this.damage = 100;
@@ -232,7 +233,7 @@ export class Racer {
 
     // --- heat / overheating
     if (this.padBoost > 0) this.padBoost -= dt;
-    if (this.boosting && this.startBoost <= 0 && !pad) this.heat += H.boostRate * dt * this.heatMul;
+    if (this.boosting && this.startBoost <= 0 && !pad && !this.easy) this.heat += H.boostRate * dt * this.heatMul;
     else this.heat -= H.coolRate * dt * (thr > 0 ? 0.75 : 1.4);
     if (this.overheat > 0) {
       this.overheat -= dt;
@@ -263,12 +264,20 @@ export class Racer {
       this.pos[0] -= q.rx * side * pen;
       this.pos[2] -= q.rz * side * pen;
       const vn = (this.vel[0] * q.rx + this.vel[2] * q.rz) * side;
-      if (vn > 0) {
+      if (vn > 0 && this.easy) {
+        // nephew mode: boing! Spring straight back off with a little hop
+        const N = CONFIG.nephew, push = vn * (1 + N.bounce) + N.pop;
+        this.vel[0] -= q.rx * side * push;
+        this.vel[2] -= q.rz * side * push;
+        this.vel[1] += Math.min(10, vn * N.hop);
+      } else if (vn > 0) {
         this.vel[0] -= q.rx * side * vn * 1.3;
         this.vel[2] -= q.rz * side * vn * 1.3;
         const fric = Math.max(0.55, 1 - vn * 0.008);
         this.vel[0] *= fric;
         this.vel[2] *= fric;
+      }
+      if (vn > 0) {
         // glance off: turn the nose along the wall
         const th = Math.atan2(q.tx, -q.tz);
         const tgt = Math.cos(wrapAngle(this.yaw - th)) >= 0 ? th : th + Math.PI;
@@ -285,7 +294,7 @@ export class Racer {
       }
       this.wallContact = side;
       const spd = Math.hypot(this.vel[0], this.vel[2]);
-      if (spd > 15) {
+      if (spd > 15 && !this.easy) {
         const k = Math.exp(-0.45 * dt);
         this.vel[0] *= k;
         this.vel[2] *= k;

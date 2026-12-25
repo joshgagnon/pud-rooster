@@ -269,7 +269,7 @@ export class EggSystem {
     const side = Math.sign(nx * rx + nz * rz) || (this.rng() < 0.5 ? -1 : 1);
     o.spin = side * E.spin;
     o.eggChoke = E.choke;
-    if (o.isPlayer) o.eggSplat = E.splatTime;
+    if (o.isPlayer) o.eggSplat = E.splatTime * (o.easy ? CONFIG.nephew.splat : 1);
     this.events.push({ type: 'eggHit', from: g.owner, to: o, pos: g.pos.slice(), vel: o.vel.slice() });
   }
 
